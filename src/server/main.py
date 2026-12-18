@@ -1,10 +1,16 @@
 import socket
 import json
 import threading
+import models
+import config
 from config import BUFFERSIZE, SERVER_PORT, lock, active_clients
 from protocol import send_packet
 from models import create_room, find_room, WrongPasswordError
 from  commands import admin_commands
+
+
+# Hedef: 
+main_lobby = models.Main({})
 
 def find_client_by_connection(target_connection):
     for nickname, client_info in active_clients.items():
@@ -76,6 +82,20 @@ def client_handler(connection: socket.socket):
             continue
 
         if data.get('type') and data['type'] != "":
+            if data['type'] == "JNMN":
+                if data.get('pl') and data['pl'] != "":
+                    nickname = data['pl'].strip()
+
+                    if nickname:
+                        with lock:
+                            active_clients[nickname] = {
+                                "connection": connection,
+                                "room": None,
+                            }
+
+                        main_lobby.add_member(nickname, connection)
+                        send_packet(connection, "LST", main_lobby.get_rooms_info(), "SRV")
+
             if data['type'] == "JN":
                 if data.get('pl') and data['pl'] != "":
                     current_room, nickname = join_a_room(connection, data['pl'])
@@ -86,6 +106,7 @@ def client_handler(connection: socket.socket):
             elif data['type'] == "DISC":
                 if current_room and nickname:
                     current_room.remove_member(nickname, connection)
+                    del active_clients[nickname]
 
                 connection.close()
 
@@ -139,6 +160,53 @@ def client_handler(connection: socket.socket):
                 with lock:
                     active_clients[nickname] = {"connection": connection, "room": current_room, "role": "ADMIN"} 
 
+            elif data['type'] == "GETROLE":
+                niname = data.get('pl')
+                if niname:
+                    user_info = active_clients.get(niname)
+                    if user_info and "role" in user_info:
+                        send_packet(connection, "BCKROLE", payload=user_info["role"])
+                        continue
+                    else:
+                        send_packet(connection, "ERR", "404 USER_NOT_FOUND", "SRV")
+                        continue
+                else:
+                    send_packet(connection, "ERR", "001 INVALID_PL", "SRV")
+
+            elif data['type'] == "WAI":
+                niname = data.get('pl')
+                if niname:
+                    user_info = active_clients.get(niname)
+                    if user_info and "role" in user_info:
+                        pl = f"{user_info['role']}@{niname}"
+                        send_packet(connection, "BCK_WAI", payload=pl)
+                        continue
+                    else:
+                        send_packet(connection, "ERR", "404 USER_NOT_FOUND", "SRV")
+                        continue
+                else:
+                    send_packet(connection, "ERR", "001 INVALID_PL", "SRV")
+
+            elif data['type'] == "WHE":
+                niname = data.get('pl')
+                if niname:
+                    user_info = active_clients.get(niname)
+                    if user_info and "role" in user_info:
+                        usr_room = user_info.get("room")
+                        if usr_room:
+                            members_str = ",".join(usr_room.members.keys()) if isinstance(usr_room.members, dict) else str(usr_room.members)
+                            pl = f"{usr_room.name}@{usr_room.id}@{usr_room.password}@{members_str}"
+                            send_packet(connection, "BCK_WHE", payload=pl)
+                        else:
+                            send_packet(connection, "ERR", "404 ROOM_NOT_FOUND", "SRV")
+                        continue
+                    else:
+                        send_packet(connection, "ERR", "404 USER_NOT_FOUND", "SRV")
+                        continue
+                else:
+                    send_packet(connection, "ERR", "001 INVALID_PL", "SRV")
+                    continue
+
             elif data['type'] == "DM":
                 target_nickname = data.get('to')
                 
@@ -156,12 +224,15 @@ def client_handler(connection: socket.socket):
                     if target_conn:
                         send_packet(target_conn, "DM", data["pl"], to=target_nickname, fr=nickname)
                         send_packet(connection, "ACK", "200 DM_SENT", "SRV")
+                        continue
 
                     else:
                         send_packet(connection, "ERR", "404 USER_NOT_FOUND", "SRV")
+                        continue
 
 def main():
     create_room("MAIN", "", "", {})
+    create_room("R1", "BESTROOMEVERCREATED", "121", {'Ali', 'Veli'})
 
     server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)

@@ -18,6 +18,19 @@ def send_messages(client_socket: socket.socket):
                 send_packet(client_socket, "QT", "LEAVE_ROOM", "SRV")
                 continue
 
+            if cleaned_msg in ['/role', '/myrole', '/show-role']:
+                send_packet(client_socket, "GETROLE", config.client_nickname, "SRV")
+                continue
+            
+            if cleaned_msg in ['/whoami']: #Rolü ve ismi döndürür genişletilmiş role kodu gibi
+                send_packet(client_socket, "WAI", config.client_nickname, "SRV")
+                continue
+            
+            if cleaned_msg in ['/whereami']: 
+                    send_packet(client_socket, "WHE", config.client_nickname, "SRV")
+                    continue
+                        
+            
             if cleaned_msg in ['/q', '/exit', '/quit']:
                 print("\nDisconnecting from server...")
                 send_packet(client_socket, "DISC", "", "SRV")
