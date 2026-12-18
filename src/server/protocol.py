@@ -24,8 +24,4 @@ def send_packet(sock, msg_type, payload="", to="SRV", fr: str = ""):
         return
     date_and_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     with open("logs/server.log", "a", encoding="utf-8") as f:
-<<<<<<< HEAD
         f.write(f"[{date_and_time}] [OUT] {packet_str}")
-=======
-        f.write(f"[{date_and_time}] [OUT] {packet_str}")
->>>>>>> banned-users

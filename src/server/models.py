@@ -2,11 +2,8 @@ import random
 from datetime import datetime
 from config import lock, rooms
 from protocol import send_packet
-<<<<<<< HEAD
-=======
 from commands import get_user_by_name
 import config
->>>>>>> banned-users
 
 class WrongPasswordError(Exception):
     pass
@@ -17,18 +14,6 @@ class Room:
         self.password = password
         self.id = room_id
         self.members = members
-<<<<<<< HEAD
-
-    def add_member(self, nickname: str, conn=None):
-        with lock:
-            self.members[nickname] = conn
-        self.broadcast("SYSTEM", conn, f"{nickname} joined.")
-
-    def remove_member(self, nickname: str, conn=None):
-        with lock:
-            if nickname in self.members:
-                del self.members[nickname]
-=======
         self.banned_users = {}
 
     def add_member(self, nickname: str, conn=None, role="USER"):
@@ -86,34 +71,22 @@ class Room:
         if new_adm:
             self.broadcast("SYSTEM", None, f"{new_adm} is the new ADMIN.")
 
->>>>>>> banned-users
         self.broadcast("SYSTEM", conn, f"{nickname} left.")
 
     def broadcast(self, sender, sender_conn, message):
         with lock:
-<<<<<<< HEAD
-            member_list = list(self.members.values())
-=======
             members_snapshot = list(self.members.values())
->>>>>>> banned-users
 
         date_and_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         with open(f"logs/room_{self.id}.txt", "a", encoding="utf-8") as f:
             f.write(f"[{date_and_time}] {sender}: {message}\n")
 
-<<<<<<< HEAD
-        for conn in member_list:
-            if conn != sender_conn:
-                try:
-                    send_packet(conn, "MSG", payload=message, to="RM", fr=sender)
-=======
         for member in members_snapshot:
             conn = member["connection"] if isinstance(member, dict) else (member[0] if isinstance(member, tuple) else member)
             if conn != sender_conn:
                 try:
                     send_packet(conn, "MSG", message, "RM", sender)
->>>>>>> banned-users
                 except Exception:
                     pass
 
@@ -126,15 +99,12 @@ def find_room(room_id: str, room_pass: str):
                 raise WrongPasswordError()
     return None
 
-def create_room(room_id: str, room_name: str, room_pass: str, room_members: dict):
-    if room_id == "":
-        room_id = str(random.randint(100001, 999999))
+def create_room(room_name: str, room_pass: str, room_members: dict):
+    room_id = str(random.randint(100001, 999999))
     new_room = Room(f"{room_id}", f"{room_name}", f"{room_pass}", room_members)
     with lock:
         rooms.append(new_room)
     return new_room
-<<<<<<< HEAD
-=======
 
 
 class Main:
@@ -178,6 +148,3 @@ class Main:
         
         with lock:
             del self.members[nickname]
-
-    
->>>>>>> banned-users

@@ -89,6 +89,16 @@ def admin_commands(input_text: str, commander_user: dict):
                 send_packet(commander_user["connection"], "SYS", f"{target_user_name} is now MOD.", "RM", "SRV")
                 return True, "CHANGE_SUCCESS"
 
+            elif target_role == "USER" or target_role == "USR":
+                with lock:
+                    target_in_room["role"] = "USR"
+                    if target_global and isinstance(target_global, dict):
+                        target_global["role"] = "USR"
+            
+                send_packet(target_in_room["connection"], "SYS", "Your role has been updated to USER.", "RM", "SRV")
+                send_packet(commander_user["connection"], "SYS", f"{target_user_name} is now USER.", "RM", "SRV")
+                return True, "CHANGE_SUCCESS"
+
             else:
                 return False, "WRONG_ROLE"
     else:

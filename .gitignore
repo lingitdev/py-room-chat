@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # Project Generated Logs
 logs/
 NetworkChatLog.txt
@@ -15,8 +14,8 @@ venv/
 .vscode/
 .idea/
 .DS_Store
-=======
+
 __pycache__/
 *.pyc
 logs/
->>>>>>> banned-users
+ai_chaos_bot.py

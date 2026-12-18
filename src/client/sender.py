@@ -16,7 +16,7 @@ def send_messages(client_socket: socket.socket):
             if cleaned_msg in ['/leave', '/room-out']:
                 print("\nLeaving the room...")
                 send_packet(client_socket, "QT", "LEAVE_ROOM", "SRV")
-                continue
+                return
 
             if cleaned_msg in ['/role', '/myrole', '/show-role']:
                 send_packet(client_socket, "GETROLE", config.client_nickname, "SRV")
